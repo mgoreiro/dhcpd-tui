@@ -2,7 +2,7 @@ VERSION ?= 1.0.0
 LDFLAGS := -s -w -X main.version=$(VERSION)
 GO      := CGO_ENABLED=0 go
 
-.PHONY: all test clean arm64 armv7 armv6 armv5 amd64 native deb openwrt mipsle mips
+.PHONY: ipk all test clean arm64 armv7 armv6 armv5 amd64 native deb openwrt mipsle mips
 
 all: arm64 armv7 armv6 armv5 amd64
 
@@ -44,6 +44,15 @@ mips: dist
 
 # Todo lo necesario para OpenWrt (arm64/armv7 y amd64 ya están en "all")
 openwrt: mipsle mips arm64 armv7 amd64
+
+# Paquetes OpenWrt (.ipk) para las arquitecturas más comunes; para otra:
+#   python3 packaging/build-ipk.py VERSION ARQ_OPENWRT BINARIO SALIDA.ipk
+ipk: openwrt
+	python3 packaging/build-ipk.py $(VERSION) mipsel_24kc dist/dhcpd-tui-linux-mipsle dist/dhcpd-tui_$(VERSION)_mipsel_24kc.ipk
+	python3 packaging/build-ipk.py $(VERSION) mips_24kc dist/dhcpd-tui-linux-mips dist/dhcpd-tui_$(VERSION)_mips_24kc.ipk
+	python3 packaging/build-ipk.py $(VERSION) aarch64_generic dist/dhcpd-tui-linux-arm64 dist/dhcpd-tui_$(VERSION)_aarch64_generic.ipk
+	python3 packaging/build-ipk.py $(VERSION) arm_cortex-a7_neon-vfpv4 dist/dhcpd-tui-linux-armv7 dist/dhcpd-tui_$(VERSION)_arm_cortex-a7_neon-vfpv4.ipk
+	python3 packaging/build-ipk.py $(VERSION) x86_64 dist/dhcpd-tui-linux-amd64 dist/dhcpd-tui_$(VERSION)_x86_64.ipk
 
 native:
 	$(GO) build -ldflags "$(LDFLAGS)" -o dhcpd-tui .

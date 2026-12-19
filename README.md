@@ -47,6 +47,15 @@ scp dist/dhcpd-tui-linux-mipsle root@192.168.1.1:/usr/bin/dhcpd-tui
 ssh -t root@192.168.1.1 dhcpd-tui [-pool lan] [-leases FICHERO] [-init dnsmasq]
 ```
 
+Paquetes `.ipk` (`make ipk` → `dist/*.ipk`): `mipsel_24kc`, `mips_24kc`, `aarch64_generic`,
+`arm_cortex-a7_neon-vfpv4` y `x86_64`. Para otra arquitectura:
+`python3 packaging/build-ipk.py VERSION ARQ BINARIO SALIDA.ipk`.
+
+```bash
+scp dist/dhcpd-tui_1.0.0_mipsel_24kc.ipk root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 opkg install /tmp/dhcpd-tui_1.0.0_mipsel_24kc.ipk
+```
+
 Mapeo: rango/lease/opciones del pool (`config dhcp 'lan'`), clientes = `config host`
 (IP fija, nombre, lease; **Bloquear** = `ip 'ignore'`), opciones por cliente =
 `config tag 'tui_<mac>'`. Las opciones que la TUI no entiende (`tag:`, `vendor:`...) se
