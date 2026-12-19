@@ -47,28 +47,47 @@ scp dist/dhcpd-tui-linux-mipsle root@192.168.1.1:/usr/bin/dhcpd-tui
 ssh -t root@192.168.1.1 dhcpd-tui [-pool lan] [-leases FICHERO] [-init dnsmasq]
 ```
 
-Paquetes `.ipk` (`make ipk` → `dist/*.ipk`): `mipsel_24kc`, `mips_24kc`, `aarch64_generic`,
-`arm_cortex-a7_neon-vfpv4` y `x86_64`. Para otra arquitectura:
-`python3 packaging/build-ipk.py VERSION ARQ BINARIO SALIDA.ipk`.
+### Instalar en OpenWrt
+
+Descarga los paquetes de la [última release](https://github.com/mgoreiro/dhcpd-tui/releases/latest)
+y elige la arquitectura de tu router (`opkg print-architecture` u `apk --print-arch`):
+`mipsel_24kc`, `mips_24kc`, `aarch64_generic`, `arm_cortex-a7_neon-vfpv4` o `x86_64`.
+Comprueba la descarga con `SHA256SUMS-openwrt.txt` (`shasum -a 256 -c`).
+
+**OpenWrt ≥ 25.12 (`apk`)** — paquetes **firmados**; la clave pública va una sola vez
+a `/etc/apk/keys/` y después no hace falta `--allow-untrusted`:
 
 ```bash
-scp dist/dhcpd-tui_1.1.0_mipsel_24kc.ipk root@192.168.1.1:/tmp/
-ssh root@192.168.1.1 opkg install /tmp/dhcpd-tui_1.1.0_mipsel_24kc.ipk
-```
-
-OpenWrt ≥ 25.12 usa `apk` en vez de `opkg`: `make apk` (necesita Docker) genera
-`dist/dhcpd-tui-1.1.0-r0_<arq>.apk` para las mismas arquitecturas.
-
-Los `.apk` van firmados. Instala una vez la clave pública en el router y luego el paquete:
-
-```bash
-scp packaging/keys/dhcpd-tui.rsa.pub root@192.168.1.1:/etc/apk/keys/
-scp dist/dhcpd-tui-1.1.0-r0_mipsel_24kc.apk root@192.168.1.1:/tmp/
+scp dhcpd-tui.rsa.pub root@192.168.1.1:/etc/apk/keys/      # una vez (también en packaging/keys/)
+scp dhcpd-tui-1.1.0-r0_mipsel_24kc.apk root@192.168.1.1:/tmp/
 ssh root@192.168.1.1 apk add /tmp/dhcpd-tui-1.1.0-r0_mipsel_24kc.apk
 ```
 
-La clave privada de firma vive fuera del repositorio (`~/.config/dhcpd-tui/apk-signing.rsa`,
-o `APK_KEY=...`); no la pierdas ni la subas. `--allow-untrusted` también funciona sin la clave.
+Sin la clave, `apk` responde `UNTRUSTED signature`; en ese caso instala la clave o,
+bajo tu responsabilidad, usa `apk add --allow-untrusted ...`.
+
+**OpenWrt < 25.12 (`opkg`)** — los `.ipk` no están firmados:
+
+```bash
+scp dhcpd-tui_1.1.0_mipsel_24kc.ipk root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 opkg install /tmp/dhcpd-tui_1.1.0_mipsel_24kc.ipk
+```
+
+Después: `ssh -t root@192.168.1.1 dhcpd-tui`.
+
+### Generar los paquetes
+
+```bash
+make ipk                    # dist/*.ipk (Python, sin dependencias)
+make apk                    # dist/*.apk firmados (necesita Docker)
+python3 packaging/build-ipk.py VERSION ARQ BINARIO SALIDA.ipk   # otra arquitectura
+```
+
+`make apk` firma con la clave privada `~/.config/dhcpd-tui/apk-signing.rsa` (o la
+indicada en `APK_KEY=...`) y falla si no existe. **Esa clave no está en el repositorio:
+guárdala y no la subas.** Si se pierde hay que crear otra
+(`openssl genrsa -out CLAVE 4096`), publicar su `.pub` en `packaging/keys/` y reinstalarla
+en los routers. Para firmar con otra clave, pasa su ruta en `APK_KEY`.
 
 Mapeo: rango/lease/opciones del pool (`config dhcp 'lan'`), clientes = `config host`
 (IP fija, nombre, lease; **Bloquear** = `ip 'ignore'`), opciones por cliente =
