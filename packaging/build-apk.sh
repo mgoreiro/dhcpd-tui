@@ -4,7 +4,7 @@
 # Firma con $APK_KEY (por defecto ~/.config/dhcpd-tui/apk-signing.rsa); la clave
 # pública está en packaging/keys/dhcpd-tui.rsa.pub y va en /etc/apk/keys/ del router.
 set -e
-VERSION=${1:-1.0.0}
+VERSION=${1:-1.1.1}
 KEY=${APK_KEY:-$HOME/.config/dhcpd-tui/apk-signing.rsa}
 [ -f "$KEY" ] || { echo "falta la clave de firma $KEY (APK_KEY=...)" >&2; exit 1; }
 cd "$(dirname "$0")/.."

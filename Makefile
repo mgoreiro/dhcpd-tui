@@ -2,7 +2,7 @@ VERSION ?= 1.1.1
 LDFLAGS := -s -w -X main.version=$(VERSION)
 GO      := CGO_ENABLED=0 go
 
-.PHONY: apk ipk all test clean arm64 armv7 armv6 armv5 amd64 native deb openwrt mipsle mips
+.PHONY: installer sums apk ipk all test clean arm64 armv7 armv6 armv5 amd64 native deb openwrt mipsle mips
 
 all: arm64 armv7 armv6 armv5 amd64
 
@@ -57,6 +57,18 @@ ipk: openwrt
 # Paquetes .apk (OpenWrt >= 25.12, apk-tools 3); requiere Docker
 apk: openwrt
 	packaging/build-apk.sh $(VERSION)
+
+# Tarball con binarios Linux + install.sh (systemd)
+installer: all
+	rm -rf dist/dhcpd-tui-$(VERSION) && mkdir -p dist/dhcpd-tui-$(VERSION)/contrib
+	cp dist/dhcpd-tui-linux-arm64 dist/dhcpd-tui-linux-armv7 dist/dhcpd-tui-linux-armv6 dist/dhcpd-tui-linux-armv5 dist/dhcpd-tui-linux-amd64 install.sh LICENSE README.md dist/dhcpd-tui-$(VERSION)/
+	cp contrib/dhcpd-tui.service dist/dhcpd-tui-$(VERSION)/contrib/
+	tar -C dist -czf dist/dhcpd-tui-$(VERSION)-installer.tar.gz dhcpd-tui-$(VERSION)
+	rm -rf dist/dhcpd-tui-$(VERSION)
+
+# Sumas SHA-256 de todos los artefactos de dist/
+sums:
+	cd dist && rm -f SHA256SUMS SHA256SUMS-openwrt.txt && shasum -a 256 *.tar.gz *.deb *.ipk *.apk dhcpd-tui-linux-* > SHA256SUMS
 
 native:
 	$(GO) build -ldflags "$(LDFLAGS)" -o dhcpd-tui .

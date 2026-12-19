@@ -52,7 +52,7 @@ ssh -t root@192.168.1.1 dhcpd-tui [-pool lan] [-leases FICHERO] [-init dnsmasq]
 Descarga los paquetes de la [última release](https://github.com/mgoreiro/dhcpd-tui/releases/latest)
 y elige la arquitectura de tu router (`opkg print-architecture` u `apk --print-arch`):
 `mipsel_24kc`, `mips_24kc`, `aarch64_generic`, `arm_cortex-a7_neon-vfpv4` o `x86_64`.
-Comprueba la descarga con `SHA256SUMS-openwrt.txt` (`shasum -a 256 -c`).
+Comprueba la descarga con `SHA256SUMS` (`shasum -a 256 -c`).
 
 **OpenWrt ≥ 25.12 (`apk`)** — paquetes **firmados**; la clave pública va una sola vez
 a `/etc/apk/keys/` y después no hace falta `--allow-untrusted`:
