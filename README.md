@@ -59,10 +59,16 @@ ssh root@192.168.1.1 opkg install /tmp/dhcpd-tui_1.1.0_mipsel_24kc.ipk
 OpenWrt ≥ 25.12 usa `apk` en vez de `opkg`: `make apk` (necesita Docker) genera
 `dist/dhcpd-tui-1.1.0-r0_<arq>.apk` para las mismas arquitecturas.
 
+Los `.apk` van firmados. Instala una vez la clave pública en el router y luego el paquete:
+
 ```bash
+scp packaging/keys/dhcpd-tui.rsa.pub root@192.168.1.1:/etc/apk/keys/
 scp dist/dhcpd-tui-1.1.0-r0_mipsel_24kc.apk root@192.168.1.1:/tmp/
-ssh root@192.168.1.1 apk add --allow-untrusted /tmp/dhcpd-tui-1.1.0-r0_mipsel_24kc.apk
+ssh root@192.168.1.1 apk add /tmp/dhcpd-tui-1.1.0-r0_mipsel_24kc.apk
 ```
+
+La clave privada de firma vive fuera del repositorio (`~/.config/dhcpd-tui/apk-signing.rsa`,
+o `APK_KEY=...`); no la pierdas ni la subas. `--allow-untrusted` también funciona sin la clave.
 
 Mapeo: rango/lease/opciones del pool (`config dhcp 'lan'`), clientes = `config host`
 (IP fija, nombre, lease; **Bloquear** = `ip 'ignore'`), opciones por cliente =
