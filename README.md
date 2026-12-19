@@ -59,8 +59,8 @@ a `/etc/apk/keys/` y después no hace falta `--allow-untrusted`:
 
 ```bash
 scp dhcpd-tui.rsa.pub root@192.168.1.1:/etc/apk/keys/      # una vez (también en packaging/keys/)
-scp dhcpd-tui-1.1.0-r0_mipsel_24kc.apk root@192.168.1.1:/tmp/
-ssh root@192.168.1.1 apk add /tmp/dhcpd-tui-1.1.0-r0_mipsel_24kc.apk
+scp dhcpd-tui-1.1.1-r0_mipsel_24kc.apk root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 apk add /tmp/dhcpd-tui-1.1.1-r0_mipsel_24kc.apk
 ```
 
 Sin la clave, `apk` responde `UNTRUSTED signature`; en ese caso instala la clave o,
@@ -69,8 +69,8 @@ bajo tu responsabilidad, usa `apk add --allow-untrusted ...`.
 **OpenWrt < 25.12 (`opkg`)** — los `.ipk` no están firmados:
 
 ```bash
-scp dhcpd-tui_1.1.0_mipsel_24kc.ipk root@192.168.1.1:/tmp/
-ssh root@192.168.1.1 opkg install /tmp/dhcpd-tui_1.1.0_mipsel_24kc.ipk
+scp dhcpd-tui_1.1.1_mipsel_24kc.ipk root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 opkg install /tmp/dhcpd-tui_1.1.1_mipsel_24kc.ipk
 ```
 
 Después: `ssh -t root@192.168.1.1 dhcpd-tui`.
@@ -116,7 +116,7 @@ sudo ./install.sh              # --no-start: solo habilita; --uninstall: desinst
 | `dhcpd-tui_*_amd64.deb` | x86-64 |
 
 ```bash
-sudo apt install ./dhcpd-tui_1.1.0_arm64.deb   # instala, habilita e inicia el servicio
+sudo apt install ./dhcpd-tui_1.1.1_arm64.deb   # instala, habilita e inicia el servicio
 sudo dhcpd-tui -no-server                      # administrar
 ```
 
