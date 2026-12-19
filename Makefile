@@ -2,7 +2,7 @@ VERSION ?= 1.0.0
 LDFLAGS := -s -w -X main.version=$(VERSION)
 GO      := CGO_ENABLED=0 go
 
-.PHONY: ipk all test clean arm64 armv7 armv6 armv5 amd64 native deb openwrt mipsle mips
+.PHONY: apk ipk all test clean arm64 armv7 armv6 armv5 amd64 native deb openwrt mipsle mips
 
 all: arm64 armv7 armv6 armv5 amd64
 
@@ -53,6 +53,10 @@ ipk: openwrt
 	python3 packaging/build-ipk.py $(VERSION) aarch64_generic dist/dhcpd-tui-linux-arm64 dist/dhcpd-tui_$(VERSION)_aarch64_generic.ipk
 	python3 packaging/build-ipk.py $(VERSION) arm_cortex-a7_neon-vfpv4 dist/dhcpd-tui-linux-armv7 dist/dhcpd-tui_$(VERSION)_arm_cortex-a7_neon-vfpv4.ipk
 	python3 packaging/build-ipk.py $(VERSION) x86_64 dist/dhcpd-tui-linux-amd64 dist/dhcpd-tui_$(VERSION)_x86_64.ipk
+
+# Paquetes .apk (OpenWrt >= 25.12, apk-tools 3); requiere Docker
+apk: openwrt
+	packaging/build-apk.sh $(VERSION)
 
 native:
 	$(GO) build -ldflags "$(LDFLAGS)" -o dhcpd-tui .

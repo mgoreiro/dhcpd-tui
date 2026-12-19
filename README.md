@@ -56,6 +56,14 @@ scp dist/dhcpd-tui_1.0.0_mipsel_24kc.ipk root@192.168.1.1:/tmp/
 ssh root@192.168.1.1 opkg install /tmp/dhcpd-tui_1.0.0_mipsel_24kc.ipk
 ```
 
+OpenWrt ≥ 25.12 usa `apk` en vez de `opkg`: `make apk` (necesita Docker) genera
+`dist/dhcpd-tui-1.0.0-r0_<arq>.apk` para las mismas arquitecturas.
+
+```bash
+scp dist/dhcpd-tui-1.0.0-r0_mipsel_24kc.apk root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 apk add --allow-untrusted /tmp/dhcpd-tui-1.0.0-r0_mipsel_24kc.apk
+```
+
 Mapeo: rango/lease/opciones del pool (`config dhcp 'lan'`), clientes = `config host`
 (IP fija, nombre, lease; **Bloquear** = `ip 'ignore'`), opciones por cliente =
 `config tag 'tui_<mac>'`. Las opciones que la TUI no entiende (`tag:`, `vendor:`...) se
