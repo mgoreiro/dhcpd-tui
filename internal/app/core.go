@@ -48,6 +48,19 @@ func (l *LogBuf) Tail(n int) ([]string, int) {
 	return append([]string(nil), s...), l.ver
 }
 
+// Backend administra un servidor DHCP externo (p. ej. dnsmasq en OpenWrt):
+// la TUI solo edita su configuración y consulta sus leases.
+type Backend interface {
+	Label() string
+	Load() (*config.Config, error)
+	Save(*config.Config) error
+	Leases() ([]dhcp.Lease, error)
+	ForgetLease(mac string) error
+	State() (available, active, enabled bool)
+	Ctl(action string) error
+	Modified() time.Time
+}
+
 // Core es el estado compartido de la aplicación.
 type Core struct {
 	Dir       string
@@ -56,7 +69,8 @@ type Core struct {
 	// ServerMode=false: solo se edita configuración/consulta leases; otro
 	// proceso (-headless) sirve DHCP y recoge los cambios del fichero.
 	ServerMode bool
-	Srv        *dhcp.Server
+	Srv        *dhcp.Server // nil con Backend
+	Backend    Backend      // no nil: se administra un DHCP externo
 	DB         *dhcp.DB
 	Log        *LogBuf
 	LastError  string
@@ -106,6 +120,28 @@ func NewCore(dir string, serverMode bool, serverPort, clientPort int) (*Core, er
 	return c, nil
 }
 
+// NewBackendCore crea un Core que no sirve DHCP, solo administra el backend.
+func NewBackendCore(b Backend) (*Core, error) {
+	c := &Core{Dir: b.Label(), Backend: b, Log: &LogBuf{}, ServiceName: "dhcp", DB: dhcp.NewDB("")}
+	cfg, err := b.Load()
+	if err != nil {
+		return nil, err
+	}
+	if err := cfg.Validate(); err != nil {
+		return nil, fmt.Errorf("configuración del sistema: %w", err)
+	}
+	c.cfg = cfg
+	c.lastMod = b.Modified()
+	c.syncLeases()
+	return c, nil
+}
+
+func (c *Core) syncLeases() {
+	if ls, err := c.Backend.Leases(); err == nil {
+		c.DB.SetLeases(ls)
+	}
+}
+
 func modTime(p string) time.Time {
 	if st, err := os.Stat(p); err == nil {
 		return st.ModTime()
@@ -126,6 +162,18 @@ func (c *Core) Apply(cfg *config.Config) error {
 	defer c.mu.Unlock()
 	if err := cfg.Validate(); err != nil {
 		return err
+	}
+	if c.Backend != nil {
+		if err := c.Backend.Save(cfg); err != nil {
+			return err
+		}
+		nc, err := c.Backend.Load()
+		if err != nil {
+			return err
+		}
+		c.cfg = nc
+		c.lastMod = c.Backend.Modified()
+		return nil
 	}
 	if err := c.Srv.SetConfig(cfg); err != nil {
 		return err
@@ -153,10 +201,24 @@ func (c *Core) Start() error {
 	return err
 }
 
-func (c *Core) Stop() { c.Srv.Stop() }
+func (c *Core) Stop() {
+	if c.Srv != nil {
+		c.Srv.Stop()
+	}
+}
 
 // ForgetLease elimina una concesión.
-func (c *Core) ForgetLease(mac string) { c.DB.Delete(mac) }
+func (c *Core) ForgetLease(mac string) error {
+	if c.Backend != nil {
+		if err := c.Backend.ForgetLease(mac); err != nil {
+			return err
+		}
+		c.syncLeases()
+		return nil
+	}
+	c.DB.Delete(mac)
+	return nil
+}
 
 // Watch recarga la configuración si cambia en disco y, en modo solo-TUI,
 // los leases escritos por el proceso servidor.
@@ -168,10 +230,12 @@ func (c *Core) Watch(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			if !c.ServerMode {
+			if c.Backend != nil {
+				c.syncLeases()
+			} else if !c.ServerMode {
 				c.DB.Reload()
 			}
-			if mt := modTime(c.CfgPath); !mt.IsZero() {
+			if mt := c.cfgModTime(); !mt.IsZero() {
 				c.mu.Lock()
 				changed := !mt.Equal(c.lastMod)
 				c.mu.Unlock()
@@ -183,8 +247,31 @@ func (c *Core) Watch(ctx context.Context) {
 	}
 }
 
-// Reload relee config.json y lo aplica.
+func (c *Core) cfgModTime() time.Time {
+	if c.Backend != nil {
+		return c.Backend.Modified()
+	}
+	return modTime(c.CfgPath)
+}
+
+// Reload relee config.json (o la configuración del sistema) y la aplica.
 func (c *Core) Reload() error {
+	if c.Backend != nil {
+		cfg, err := c.Backend.Load()
+		if err == nil {
+			err = cfg.Validate()
+		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.lastMod = c.Backend.Modified()
+		if err != nil {
+			c.Log.Logf("Configuración del sistema no válida, se mantiene la actual: %v", err)
+			return err
+		}
+		c.cfg = cfg
+		c.Log.Logf("Configuración recargada de %s", c.Backend.Label())
+		return nil
+	}
 	cfg, _, err := config.Load(c.CfgPath)
 	if err == nil {
 		err = cfg.Validate()

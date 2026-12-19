@@ -69,12 +69,6 @@ func (a *App) buildWidgets() {
 	a.menubar = newMenuBar(a.menus())
 	a.menubar.onClick = a.openMenu
 	a.menubar.right = func() string {
-		if a.core.Srv.Running() {
-			return "● ACTIVO "
-		}
-		return "○ DETENIDO "
-	}
-	a.menubar.right = func() string {
 		if !a.core.ServerMode {
 			if a.core.ServiceState().Active {
 				return "● SERVICIO ACTIVO "
@@ -442,10 +436,17 @@ func (a *App) toggleServer() {
 		if st.Active {
 			act = "stop"
 		}
-		if err := a.core.ServiceCtl(act); err != nil {
-			a.message("Servicio", err.Error())
+		do := func() {
+			if err := a.core.ServiceCtl(act); err != nil {
+				a.message("Servicio", err.Error())
+			}
+			a.refresh()
 		}
-		a.refresh()
+		if a.core.Backend != nil && act == "stop" {
+			a.confirm("Parar servicio", "Se parará el servicio DHCP del router\n(dnsmasq también ofrece DNS). ¿Continuar?", do)
+			return
+		}
+		do()
 		return
 	}
 	if a.core.Srv.Running() {
@@ -548,7 +549,10 @@ func (a *App) forgetLease() {
 	}
 	mac := r.mac
 	a.confirm("Olvidar lease", "¿Eliminar la concesión de "+r.ip+" ("+mac+")?", func() {
-		a.core.ForgetLease(mac)
+		if err := a.core.ForgetLease(mac); err != nil {
+			a.message("Error", err.Error())
+			return
+		}
 		a.core.Log.Logf("Lease de %s eliminado", mac)
 		a.refresh()
 	})
@@ -753,17 +757,23 @@ func (a *App) drawStatus(cfg *config.Config, active int, now time.Time) {
 		state = "[red::b]○ DETENIDO (ver registro)"
 	}
 	sip := "?"
-	if ip, err := dhcp.ResolveServerIP(cfg); err == nil {
+	if a.core.Backend != nil {
+		sip = cfg.ServerIP
+	} else if ip, err := dhcp.ResolveServerIP(cfg); err == nil {
 		sip = ip.String()
 	}
 	pool := int(config.IPToUint(config.ParseIPv4(cfg.RangeEnd))-config.IPToUint(config.ParseIPv4(cfg.RangeStart))) + 1
-	st := &srv.Stats
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "[silver]Estado:[white] %s[-::-]   [silver]Interfaz:[white] %s (%s)   [silver]Subred:[white] %s\n", state, cfg.Interface, sip, cfg.Subnet)
 	fmt.Fprintf(&sb, "[silver]Rango :[white] %s - %s (%d)   [silver]Lease:[white] %s   [silver]Reservas:[white] %d\n",
 		cfg.RangeStart, cfg.RangeEnd, pool, cfg.LeaseTime, countReserved(cfg))
-	fmt.Fprintf(&sb, "[silver]Activos:[white] %d   [silver]DISCOVER[white] %d  [silver]OFFER[white] %d  [silver]REQUEST[white] %d  [silver]ACK[white] %d  [silver]NAK[white] %d",
-		active, st.Discover.Load(), st.Offer.Load(), st.Request.Load(), st.Ack.Load(), st.Nak.Load())
+	if srv == nil {
+		fmt.Fprintf(&sb, "[silver]Activos:[white] %d   [silver]Origen:[white] %s", active, a.core.Backend.Label())
+	} else {
+		st := &srv.Stats
+		fmt.Fprintf(&sb, "[silver]Activos:[white] %d   [silver]DISCOVER[white] %d  [silver]OFFER[white] %d  [silver]REQUEST[white] %d  [silver]ACK[white] %d  [silver]NAK[white] %d",
+			active, st.Discover.Load(), st.Offer.Load(), st.Request.Load(), st.Ack.Load(), st.Nak.Load())
+	}
 	a.status.SetText(sb.String())
 }
 

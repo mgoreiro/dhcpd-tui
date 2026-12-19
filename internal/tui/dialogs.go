@@ -114,6 +114,11 @@ func (a *App) serverDialog() {
 		}
 	})
 
+	if a.core.Backend != nil { // red y servidor los define OpenWrt (/etc/config/network)
+		for _, it := range []tview.FormItem{dd, sip, sub, ex, chkAuth, chkAuto} {
+			it.SetDisabled(true)
+		}
+	}
 	f.AddButton("Aceptar", func() {
 		n := cfg.Clone()
 		_, n.Interface = dd.GetCurrentOption()
@@ -169,6 +174,11 @@ func (a *App) optionsDialog() {
 	t2 := addInput(f, "T2 reenlace (vacío=87,5%)", map[bool]string{true: cfg.RebindingTime.String()}[cfg.RebindingTime > 0], 10)
 	dh := addInput(f, "Bloqueo tras DECLINE", cfg.DeclineHold.String(), 10)
 
+	if a.core.Backend != nil { // sin equivalente en dnsmasq/UCI
+		for _, it := range []tview.FormItem{nxt, t1, t2, dh} {
+			it.SetDisabled(true)
+		}
+	}
 	f.AddButton("Aceptar", func() {
 		n := cfg.Clone()
 		no := &n.Options

@@ -34,6 +34,11 @@ func (c *Core) ServiceState() ServiceState {
 		return svcCache
 	}
 	st := ServiceState{}
+	if c.Backend != nil {
+		st.Available, st.Active, st.Enabled = c.Backend.State()
+		svcCache, svcAt = st, time.Now()
+		return st
+	}
 	if _, err := exec.LookPath("systemctl"); err == nil {
 		st.Available = true
 		a, _ := systemctl("is-active", c.ServiceName)
@@ -46,6 +51,16 @@ func (c *Core) ServiceState() ServiceState {
 
 // ServiceCtl ejecuta start, stop, restart, enable o disable sobre la unidad.
 func (c *Core) ServiceCtl(action string) error {
+	if c.Backend != nil {
+		err := c.Backend.Ctl(action)
+		svcMu.Lock()
+		svcAt = time.Time{}
+		svcMu.Unlock()
+		if err == nil {
+			c.Log.Logf("servicio DHCP: %s", action)
+		}
+		return err
+	}
 	if _, err := exec.LookPath("systemctl"); err != nil {
 		return fmt.Errorf("systemctl no disponible en este sistema")
 	}

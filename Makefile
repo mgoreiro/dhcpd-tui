@@ -2,7 +2,7 @@ VERSION ?= 1.0.0
 LDFLAGS := -s -w -X main.version=$(VERSION)
 GO      := CGO_ENABLED=0 go
 
-.PHONY: all test clean arm64 armv7 armv6 armv5 amd64 native deb
+.PHONY: all test clean arm64 armv7 armv6 armv5 amd64 native deb openwrt mipsle mips
 
 all: arm64 armv7 armv6 armv5 amd64
 
@@ -34,6 +34,16 @@ deb: all
 	python3 packaging/build-deb.py $(VERSION) armhf dist/dhcpd-tui-linux-armv6 contrib/dhcpd-tui.service dist/dhcpd-tui_$(VERSION)_armhf.deb
 	python3 packaging/build-deb.py $(VERSION) armel dist/dhcpd-tui-linux-armv5 contrib/dhcpd-tui.service dist/dhcpd-tui_$(VERSION)_armel.deb
 	python3 packaging/build-deb.py $(VERSION) amd64 dist/dhcpd-tui-linux-amd64 contrib/dhcpd-tui.service dist/dhcpd-tui_$(VERSION)_amd64.deb
+
+# Routers OpenWrt (usar con -openwrt): mipsel (MT76xx, ath79 LE), mips (ath79 BE)
+mipsle: dist
+	GOOS=linux GOARCH=mipsle GOMIPS=softfloat $(GO) build -trimpath -ldflags "$(LDFLAGS)" -o dist/dhcpd-tui-linux-mipsle .
+
+mips: dist
+	GOOS=linux GOARCH=mips GOMIPS=softfloat $(GO) build -trimpath -ldflags "$(LDFLAGS)" -o dist/dhcpd-tui-linux-mips .
+
+# Todo lo necesario para OpenWrt (arm64/armv7 y amd64 ya están en "all")
+openwrt: mipsle mips arm64 armv7 amd64
 
 native:
 	$(GO) build -ldflags "$(LDFLAGS)" -o dhcpd-tui .

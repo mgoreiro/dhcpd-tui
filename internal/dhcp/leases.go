@@ -81,6 +81,18 @@ func (d *DB) Load() error {
 	return nil
 }
 
+// SetLeases sustituye todas las concesiones (backend externo, p. ej. OpenWrt).
+func (d *DB) SetLeases(ls []Lease) {
+	m := make(map[string]*Lease, len(ls))
+	for i := range ls {
+		l := ls[i]
+		m[l.MAC] = &l
+	}
+	d.mu.Lock()
+	d.byMAC = m
+	d.mu.Unlock()
+}
+
 // Reload relee el fichero solo si ha cambiado en disco (modo solo-TUI).
 func (d *DB) Reload() bool {
 	st, err := os.Stat(d.path)

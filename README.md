@@ -34,6 +34,28 @@ a `/etc/systemd/system/` y ejecute `systemctl enable --now dhcpd-tui`.
 Después puede abrir `dhcpd-tui -no-server -dir /etc/dhcpd-tui` para administrarlo;
 el servicio recoge los cambios del `config.json` en ≤ 2 s sin reiniciar.
 
+## Modo OpenWrt (solo interfaz, sin servidor propio)
+
+En un router OpenWrt la TUI **no sirve DHCP**: edita `/etc/config/dhcp` con `uci`,
+lee los leases de dnsmasq/odhcpd (`/tmp/dhcp.leases`) y recarga el servicio
+(`/etc/init.d/dnsmasq reload`). Se activa solo si existe `/etc/openwrt_release`,
+o con `-openwrt`.
+
+```bash
+make openwrt                      # mipsle, mips (softfloat), arm64, armv7, amd64
+scp dist/dhcpd-tui-linux-mipsle root@192.168.1.1:/usr/bin/dhcpd-tui
+ssh -t root@192.168.1.1 dhcpd-tui [-pool lan] [-leases FICHERO] [-init dnsmasq]
+```
+
+Mapeo: rango/lease/opciones del pool (`config dhcp 'lan'`), clientes = `config host`
+(IP fija, nombre, lease; **Bloquear** = `ip 'ignore'`), opciones por cliente =
+`config tag 'tui_<mac>'`. Las opciones que la TUI no entiende (`tag:`, `vendor:`...) se
+conservan intactas. Interfaz, subred e IP del router se definen en
+`/etc/config/network` (campos de solo lectura). Sin equivalente en dnsmasq: T1/T2,
+next-server, DECLINE, exclusiones. F5 para/arranca el servicio (afecta también al DNS);
+«Olvidar lease» reinicia dnsmasq brevemente. Los cambios hechos desde LuCI se recogen en ≤ 2 s.
+Los binarios pesan ~5 MB: comprueba el espacio libre (`df -h /`) o usa `/tmp`/USB.
+
 ## Instalación
 
 **Instalador** (copia el binario de tu arquitectura, instala la unidad y activa el servicio):

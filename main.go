@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"dhcpd-tui/internal/app"
+	"dhcpd-tui/internal/openwrt"
 	"dhcpd-tui/internal/tui"
 )
 
@@ -24,6 +25,10 @@ func main() {
 	port := flag.Int("port", 67, "puerto UDP del servidor (solo pruebas)")
 	cport := flag.Int("client-port", 68, "puerto UDP de los clientes (solo pruebas)")
 	service := flag.String("service", "dhcpd-tui", "unidad systemd que controla la TUI con -no-server")
+	owrt := flag.Bool("openwrt", openwrt.Detected(), "administrar el DHCP de OpenWrt (UCI/dnsmasq) sin servidor propio; automático en OpenWrt")
+	pool := flag.String("pool", "lan", "OpenWrt: sección 'config dhcp' a administrar")
+	leases := flag.String("leases", "", "OpenWrt: fichero de leases (vacío = autodetectar)")
+	initName := flag.String("init", "", "OpenWrt: servicio a recargar (vacío = dnsmasq u odhcpd)")
 	showVer := flag.Bool("version", false, "mostrar versión")
 	flag.Parse()
 
@@ -36,7 +41,17 @@ func main() {
 		os.Exit(2)
 	}
 
-	core, err := app.NewCore(*dir, !*noServer, *port, *cport)
+	var core *app.Core
+	var err error
+	if *owrt {
+		if *headless {
+			fmt.Fprintln(os.Stderr, "-headless no tiene sentido con -openwrt: el servidor DHCP es el del router")
+			os.Exit(2)
+		}
+		core, err = app.NewBackendCore(openwrt.New(*pool, *leases, *initName))
+	} else {
+		core, err = app.NewCore(*dir, !*noServer, *port, *cport)
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
