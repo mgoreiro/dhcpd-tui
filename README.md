@@ -52,16 +52,16 @@ Paquetes `.ipk` (`make ipk` → `dist/*.ipk`): `mipsel_24kc`, `mips_24kc`, `aarc
 `python3 packaging/build-ipk.py VERSION ARQ BINARIO SALIDA.ipk`.
 
 ```bash
-scp dist/dhcpd-tui_1.0.0_mipsel_24kc.ipk root@192.168.1.1:/tmp/
-ssh root@192.168.1.1 opkg install /tmp/dhcpd-tui_1.0.0_mipsel_24kc.ipk
+scp dist/dhcpd-tui_1.1.0_mipsel_24kc.ipk root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 opkg install /tmp/dhcpd-tui_1.1.0_mipsel_24kc.ipk
 ```
 
 OpenWrt ≥ 25.12 usa `apk` en vez de `opkg`: `make apk` (necesita Docker) genera
-`dist/dhcpd-tui-1.0.0-r0_<arq>.apk` para las mismas arquitecturas.
+`dist/dhcpd-tui-1.1.0-r0_<arq>.apk` para las mismas arquitecturas.
 
 ```bash
-scp dist/dhcpd-tui-1.0.0-r0_mipsel_24kc.apk root@192.168.1.1:/tmp/
-ssh root@192.168.1.1 apk add --allow-untrusted /tmp/dhcpd-tui-1.0.0-r0_mipsel_24kc.apk
+scp dist/dhcpd-tui-1.1.0-r0_mipsel_24kc.apk root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 apk add --allow-untrusted /tmp/dhcpd-tui-1.1.0-r0_mipsel_24kc.apk
 ```
 
 Mapeo: rango/lease/opciones del pool (`config dhcp 'lan'`), clientes = `config host`
@@ -91,7 +91,7 @@ sudo ./install.sh              # --no-start: solo habilita; --uninstall: desinst
 | `dhcpd-tui_*_amd64.deb` | x86-64 |
 
 ```bash
-sudo apt install ./dhcpd-tui_1.0.0_arm64.deb   # instala, habilita e inicia el servicio
+sudo apt install ./dhcpd-tui_1.1.0_arm64.deb   # instala, habilita e inicia el servicio
 sudo dhcpd-tui -no-server                      # administrar
 ```
 
